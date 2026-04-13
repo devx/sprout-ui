@@ -258,6 +258,7 @@ bun run codegen:openapi
 - auth server implementation: [src/lib/auth.server.ts](src/lib/auth.server.ts)
 - session query provider: [src/lib/session.tsx](src/lib/session.tsx)
 - mock handlers: [src/mocks/handlers.ts](src/mocks/handlers.ts)
+- workflow walkthroughs: [docs/workflows/README.md](docs/workflows/README.md)
 
 ## Troubleshooting
 
