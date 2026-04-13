@@ -1,14 +1,14 @@
 import type { SessionStatus } from './session'
 
-export type AppGateView = 'booting' | 'token-required' | 'app'
+export type AppGateView = 'booting' | 'session-required' | 'app'
 
 export function getAppGateView(
   clientReady: boolean,
   sessionStatus: SessionStatus,
 ): AppGateView {
-  if (!clientReady) {
+  if (!clientReady || sessionStatus === 'loading') {
     return 'booting'
   }
 
-  return sessionStatus === 'ready' ? 'app' : 'token-required'
+  return sessionStatus === 'authenticated' ? 'app' : 'session-required'
 }

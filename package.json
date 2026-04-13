@@ -8,15 +8,20 @@
   },
   "scripts": {
     "dev": "vite dev --port 3000",
+    "dev:oidc": "NODE_TLS_REJECT_UNAUTHORIZED=0 SPROUT_API_BASE_URL=http://localhost:8080 VITE_SPROUT_USE_MOCKS=true AUTH_SESSION_SECRET=sprout-session-secret-for-local-oidc-testing-123456 OIDC_ISSUER_URL=https://localhost:9443/auth/v1/ OIDC_CLIENT_ID=sprout-ui OIDC_CLIENT_SECRET=sproutuilocalsecret000000000000000000000000000000000000000000000 OIDC_REDIRECT_URI=http://localhost:3101/auth/callback OIDC_POST_LOGOUT_REDIRECT_URI=http://localhost:3101/login vite dev --port 3101",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "rauthy:up": "podman compose -f dev/rauthy/compose.yaml up -d",
+    "rauthy:down": "podman compose -f dev/rauthy/compose.yaml down -v",
     "codegen:openapi": "openapi-typescript openapi/openapi.yaml -o src/api/generated/schema.ts"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans": "^5.2.8",
     "@fontsource/space-grotesk": "^5.2.9",
+    "@playwright/test": "^1.59.1",
     "@solidjs/web": "2.0.0-beta.6",
     "@tanstack/solid-query": "6.0.0-beta.3",
     "@tanstack/solid-query-devtools": "6.0.0-beta.3",
@@ -28,6 +33,7 @@
     "@tanstack/solid-virtual": "^3.13.23",
     "nitro": "npm:nitro-nightly@latest",
     "openapi-fetch": "^0.14.0",
+    "openid-client": "^6.8.2",
     "solid-js": "2.0.0-beta.6",
     "zod": "^3.24.4"
   },

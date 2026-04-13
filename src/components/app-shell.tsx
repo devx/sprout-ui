@@ -56,7 +56,7 @@ export function AppShell(props: ParentProps<{ children: JSX.Element }>) {
 
         <div class="app-shell__rail-meta">
           <span>{appEnv.useMocks ? 'Mock transport' : 'Real API'}</span>
-          <span>{appEnv.apiBaseUrl}</span>
+          <span>OIDC session via Sprout BFF</span>
         </div>
       </aside>
 
@@ -78,15 +78,12 @@ export function AppShell(props: ParentProps<{ children: JSX.Element }>) {
 
           <div class="app-shell__topbar-right">
             <FreshnessPill staleAfterMs={30_000} label="Viewport sync" />
-            <Show when={session.token()}>
-              <button
-                class="button button--ghost"
-                type="button"
-                onClick={() => session.clearToken()}
-              >
-                Clear token
-              </button>
+            <Show when={session.user()}>
+              <span class="muted">{session.user()?.displayName}</span>
             </Show>
+            <a class="button button--ghost" href="/logout">
+              Sign out
+            </a>
           </div>
         </header>
 

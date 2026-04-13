@@ -27,8 +27,8 @@ function WorkflowsRoute() {
 
   const query = createQuery(() => ({
     queryKey: queryKeys.workflows(search()),
-    queryFn: () => fetchWorkflowsData(session.token() || '', search()),
-    enabled: session.status() === 'ready',
+    queryFn: () => fetchWorkflowsData(search()),
+    enabled: session.status() === 'authenticated',
     refetchInterval: 30_000,
   }))
 

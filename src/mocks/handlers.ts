@@ -10,9 +10,8 @@ import type {
   WorkflowEvent,
   WorkflowRun,
 } from '~/api/sprout'
-import { appEnv } from '~/lib/env'
 
-const apiRoute = (path: string) => `${appEnv.apiBaseUrl.replace(/\/$/, '')}${path}`
+const apiRoute = (path: string) => `/api/sprout${path}`
 
 function nextId(prefix: string) {
   return `${prefix}-${Math.random().toString(36).slice(2, 8)}`

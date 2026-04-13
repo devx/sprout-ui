@@ -1,0 +1,15 @@
+[
+  {
+    "email": "operator@sprout.local",
+    "given_name": "Sprout",
+    "family_name": "Operator",
+    "password": {
+      "Plain": "SproutLocal123!"
+    },
+    "roles": [
+      "user"
+    ],
+    "enabled": true,
+    "email_verified": true
+  }
+]

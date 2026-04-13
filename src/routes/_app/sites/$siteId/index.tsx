@@ -24,8 +24,8 @@ function SiteDetailRoute() {
 
   const query = createQuery(() => ({
     queryKey: queryKeys.siteWorkspace(params().siteId, search()),
-    queryFn: () => fetchSiteWorkspace(session.token() || '', params().siteId, search()),
-    enabled: session.status() === 'ready',
+    queryFn: () => fetchSiteWorkspace(params().siteId, search()),
+    enabled: session.status() === 'authenticated',
     refetchInterval: 10_000,
   }))
 

@@ -9,17 +9,32 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as LogoutRouteImport } from './routes/logout'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AuthLoginRouteImport } from './routes/auth/login'
+import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as AppOverviewRouteImport } from './routes/_app/overview'
 import { Route as AppWorkflowsIndexRouteImport } from './routes/_app/workflows/index'
 import { Route as AppSitesIndexRouteImport } from './routes/_app/sites/index'
 import { Route as AppMachinesIndexRouteImport } from './routes/_app/machines/index'
+import { Route as ApiSproutSplatRouteImport } from './routes/api/sprout/$'
 import { Route as AppWorkflowsWorkflowIdRouteImport } from './routes/_app/workflows/$workflowId'
 import { Route as AppMachinesMachineIdRouteImport } from './routes/_app/machines/$machineId'
 import { Route as AppSitesSiteIdRouteRouteImport } from './routes/_app/sites/$siteId/route'
 import { Route as AppSitesSiteIdIndexRouteImport } from './routes/_app/sites/$siteId/index'
 
+const LogoutRoute = LogoutRouteImport.update({
+  id: '/logout',
+  path: '/logout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
@@ -28,6 +43,16 @@ const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AppRoute,
+} as any)
+const AuthLoginRoute = AuthLoginRouteImport.update({
+  id: '/auth/login',
+  path: '/auth/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth/callback',
+  path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AppOverviewRoute = AppOverviewRouteImport.update({
   id: '/overview',
@@ -48,6 +73,11 @@ const AppMachinesIndexRoute = AppMachinesIndexRouteImport.update({
   id: '/machines/',
   path: '/machines/',
   getParentRoute: () => AppRoute,
+} as any)
+const ApiSproutSplatRoute = ApiSproutSplatRouteImport.update({
+  id: '/api/sprout/$',
+  path: '/api/sprout/$',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AppWorkflowsWorkflowIdRoute = AppWorkflowsWorkflowIdRouteImport.update({
   id: '/workflows/$workflowId',
@@ -72,20 +102,30 @@ const AppSitesSiteIdIndexRoute = AppSitesSiteIdIndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/login': typeof LoginRoute
+  '/logout': typeof LogoutRoute
   '/overview': typeof AppOverviewRoute
+  '/auth/callback': typeof AuthCallbackRoute
+  '/auth/login': typeof AuthLoginRoute
   '/sites/$siteId': typeof AppSitesSiteIdRouteRouteWithChildren
   '/machines/$machineId': typeof AppMachinesMachineIdRoute
   '/workflows/$workflowId': typeof AppWorkflowsWorkflowIdRoute
+  '/api/sprout/$': typeof ApiSproutSplatRoute
   '/machines/': typeof AppMachinesIndexRoute
   '/sites/': typeof AppSitesIndexRoute
   '/workflows/': typeof AppWorkflowsIndexRoute
   '/sites/$siteId/': typeof AppSitesSiteIdIndexRoute
 }
 export interface FileRoutesByTo {
+  '/login': typeof LoginRoute
+  '/logout': typeof LogoutRoute
   '/overview': typeof AppOverviewRoute
+  '/auth/callback': typeof AuthCallbackRoute
+  '/auth/login': typeof AuthLoginRoute
   '/': typeof AppIndexRoute
   '/machines/$machineId': typeof AppMachinesMachineIdRoute
   '/workflows/$workflowId': typeof AppWorkflowsWorkflowIdRoute
+  '/api/sprout/$': typeof ApiSproutSplatRoute
   '/machines': typeof AppMachinesIndexRoute
   '/sites': typeof AppSitesIndexRoute
   '/workflows': typeof AppWorkflowsIndexRoute
@@ -94,11 +134,16 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/login': typeof LoginRoute
+  '/logout': typeof LogoutRoute
   '/_app/overview': typeof AppOverviewRoute
+  '/auth/callback': typeof AuthCallbackRoute
+  '/auth/login': typeof AuthLoginRoute
   '/_app/': typeof AppIndexRoute
   '/_app/sites/$siteId': typeof AppSitesSiteIdRouteRouteWithChildren
   '/_app/machines/$machineId': typeof AppMachinesMachineIdRoute
   '/_app/workflows/$workflowId': typeof AppWorkflowsWorkflowIdRoute
+  '/api/sprout/$': typeof ApiSproutSplatRoute
   '/_app/machines/': typeof AppMachinesIndexRoute
   '/_app/sites/': typeof AppSitesIndexRoute
   '/_app/workflows/': typeof AppWorkflowsIndexRoute
@@ -108,20 +153,30 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/login'
+    | '/logout'
     | '/overview'
+    | '/auth/callback'
+    | '/auth/login'
     | '/sites/$siteId'
     | '/machines/$machineId'
     | '/workflows/$workflowId'
+    | '/api/sprout/$'
     | '/machines/'
     | '/sites/'
     | '/workflows/'
     | '/sites/$siteId/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/login'
+    | '/logout'
     | '/overview'
+    | '/auth/callback'
+    | '/auth/login'
     | '/'
     | '/machines/$machineId'
     | '/workflows/$workflowId'
+    | '/api/sprout/$'
     | '/machines'
     | '/sites'
     | '/workflows'
@@ -129,11 +184,16 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_app'
+    | '/login'
+    | '/logout'
     | '/_app/overview'
+    | '/auth/callback'
+    | '/auth/login'
     | '/_app/'
     | '/_app/sites/$siteId'
     | '/_app/machines/$machineId'
     | '/_app/workflows/$workflowId'
+    | '/api/sprout/$'
     | '/_app/machines/'
     | '/_app/sites/'
     | '/_app/workflows/'
@@ -142,10 +202,29 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  LoginRoute: typeof LoginRoute
+  LogoutRoute: typeof LogoutRoute
+  AuthCallbackRoute: typeof AuthCallbackRoute
+  AuthLoginRoute: typeof AuthLoginRoute
+  ApiSproutSplatRoute: typeof ApiSproutSplatRoute
 }
 
 declare module '@tanstack/solid-router' {
   interface FileRoutesByPath {
+    '/logout': {
+      id: '/logout'
+      path: '/logout'
+      fullPath: '/logout'
+      preLoaderRoute: typeof LogoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app': {
       id: '/_app'
       path: ''
@@ -159,6 +238,20 @@ declare module '@tanstack/solid-router' {
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/auth/login': {
+      id: '/auth/login'
+      path: '/auth/login'
+      fullPath: '/auth/login'
+      preLoaderRoute: typeof AuthLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_app/overview': {
       id: '/_app/overview'
@@ -187,6 +280,13 @@ declare module '@tanstack/solid-router' {
       fullPath: '/machines/'
       preLoaderRoute: typeof AppMachinesIndexRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/api/sprout/$': {
+      id: '/api/sprout/$'
+      path: '/api/sprout/$'
+      fullPath: '/api/sprout/$'
+      preLoaderRoute: typeof ApiSproutSplatRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_app/workflows/$workflowId': {
       id: '/_app/workflows/$workflowId'
@@ -256,6 +356,11 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  LoginRoute: LoginRoute,
+  LogoutRoute: LogoutRoute,
+  AuthCallbackRoute: AuthCallbackRoute,
+  AuthLoginRoute: AuthLoginRoute,
+  ApiSproutSplatRoute: ApiSproutSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

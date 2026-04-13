@@ -23,8 +23,8 @@ function OverviewRoute() {
 
   const query = createQuery(() => ({
     queryKey: queryKeys.overview(search()),
-    queryFn: () => fetchOverviewData(session.token() || '', search()),
-    enabled: session.status() === 'ready',
+    queryFn: () => fetchOverviewData(search()),
+    enabled: session.status() === 'authenticated',
     refetchInterval: 30_000,
   }))
 

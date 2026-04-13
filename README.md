@@ -2,17 +2,18 @@
 
 Operational web UI for Sprout bare-metal lifecycle management.
 
-This repo is a Bun-based TanStack Start app on the Solid 2 beta stack. It renders the approved Sprout overview, sites, machines, and workflows surfaces, uses OpenAPI-generated types from `openapi/openapi.yaml`, and defaults to MSW-backed mocks in local development.
+This repo is a Bun-based TanStack Start app on the Solid 2 beta stack. The UI now uses a server-side OpenID Connect session with HTTP-only cookies and a same-origin backend-for-frontend proxy at `/api/sprout/*`.
 
 ## Stack
 
 - Bun
 - TanStack Start `2.0.0-beta.12`
 - Solid `solid-js@2.0.0-beta.6`
-- Solid web runtime `@solidjs/web@2.0.0-beta.6`
 - TanStack Router and TanStack Query
 - `openapi-typescript` + `openapi-fetch`
+- `openid-client` for OIDC discovery and authorization code flow
 - MSW for transport-level mocks in development
+- Playwright for browser E2E
 
 ## Current Product Scope
 
@@ -23,6 +24,10 @@ This repo is a Bun-based TanStack Start app on the Solid 2 beta stack. It render
 - `/machines/$machineId`
 - `/workflows`
 - `/workflows/$workflowId`
+- `/login`
+- `/auth/login`
+- `/auth/callback`
+- `/logout`
 
 Implemented write flows in this slice:
 
@@ -38,12 +43,22 @@ Implemented write flows in this slice:
   - `release`
 - day-2 executions through `/v1/action-executions`
 
-Login is intentionally deferred. The app assumes an existing bearer token in browser session storage.
+## Auth Model
+
+- Browser access to `/_app/*` routes is protected by TanStack Router `beforeLoad` guards.
+- The browser never stores Sprout bearer tokens in `sessionStorage`.
+- The server stores OIDC-derived access and refresh tokens in an HTTP-only session cookie.
+- Browser API traffic goes to `/api/sprout/*`.
+- The server-side proxy reads the session, injects the upstream bearer token, and forwards requests to Sprout.
+- MSW still works in local development because the browser talks to same-origin routes.
+
+The OIDC client uses Authorization Code + PKCE and OIDC discovery. Rauthy is the primary local provider. Keycloak should work as a compatibility target with env-only changes. Kanidm is expected to work once the issuer metadata and client setup match its stricter defaults.
 
 ## Requirements
 
 - Bun `1.2+`
 - A modern browser
+- Podman for local Rauthy and Playwright OIDC verification
 
 ## Install
 
@@ -53,81 +68,111 @@ bun install
 
 ## Runtime Configuration
 
-The app reads two Vite runtime variables:
+Public browser config:
 
 ```sh
-VITE_SPROUT_API_BASE_URL=http://localhost:8080
 VITE_SPROUT_USE_MOCKS=true
+```
+
+Server-side config:
+
+```sh
+SPROUT_API_BASE_URL=http://localhost:8080
+AUTH_SESSION_SECRET=replace-with-a-long-random-secret
+OIDC_ISSUER_URL=https://localhost:9443/auth/v1/
+OIDC_CLIENT_ID=sprout-ui
+OIDC_CLIENT_SECRET=replace-with-provider-client-secret
+OIDC_SCOPES="openid profile email"
+OIDC_REDIRECT_URI=http://localhost:3101/auth/callback
+OIDC_POST_LOGOUT_REDIRECT_URI=http://localhost:3101/login
 ```
 
 Defaults when unset:
 
-- `VITE_SPROUT_API_BASE_URL`: `http://localhost:8080`
+- `SPROUT_API_BASE_URL`: `http://localhost:8080`
 - `VITE_SPROUT_USE_MOCKS`: `true`
+- `OIDC_SCOPES`: `openid profile email`
+- `OIDC_REDIRECT_URI`: `http://localhost:3000/auth/callback`
+- `OIDC_POST_LOGOUT_REDIRECT_URI`: `http://localhost:3000/login`
 
-Recommended local `.env.local`:
+Minimum required auth env:
+
+- `AUTH_SESSION_SECRET`
+- `OIDC_ISSUER_URL`
+- `OIDC_CLIENT_ID`
+
+Recommended local `.env.local` for manual provider testing:
 
 ```sh
-VITE_SPROUT_API_BASE_URL=http://localhost:8080
+SPROUT_API_BASE_URL=http://localhost:8080
 VITE_SPROUT_USE_MOCKS=true
+AUTH_SESSION_SECRET=sprout-session-secret-for-local-oidc-testing-123456
+OIDC_ISSUER_URL=https://localhost:9443/auth/v1/
+OIDC_CLIENT_ID=sprout-ui
+OIDC_CLIENT_SECRET=sproutuilocalsecret000000000000000000000000000000000000000000000
+OIDC_REDIRECT_URI=http://localhost:3101/auth/callback
+OIDC_POST_LOGOUT_REDIRECT_URI=http://localhost:3101/login
 ```
-
-Behavior:
-
-- `VITE_SPROUT_USE_MOCKS=true`: the UI uses MSW mocks in the browser, so you do not need a live Sprout API to explore the app
-- `VITE_SPROUT_USE_MOCKS=false`: the UI calls the real API at `VITE_SPROUT_API_BASE_URL`
 
 ## Running The Dev Site
 
-Start the dev server with:
+Default dev server:
 
 ```sh
 bun run dev
 ```
 
+OIDC-focused local dev server with the expected Rauthy defaults:
+
+```sh
+bun run dev:oidc
+```
+
+That script sets `NODE_TLS_REJECT_UNAUTHORIZED=0` for the local self-signed Rauthy certificate only.
+
 The app runs at [http://localhost:3000](http://localhost:3000).
+The isolated OIDC dev script runs at [http://localhost:3101](http://localhost:3101).
 
 Important notes:
 
-- Development defaults to mocks, so the app is usable locally without the real backend
-- The app still requires a browser session token before protected queries run
-- The token gate appears after hydration if `sessionStorage["sprout.auth.token"]` is missing
+- Protected application routes redirect to `/login` when no authenticated session exists.
+- In mock mode, the browser still uses MSW for `/api/sprout/*`.
+- In real API mode, the BFF forwards to `SPROUT_API_BASE_URL`.
+- If auth env is incomplete, the login and session-required screens surface the configuration error.
 
-## Providing A Token
+## Local Rauthy
 
-Session storage key:
+The repo includes a local Rauthy stack and deterministic bootstrap data:
 
-```txt
-sprout.auth.token
+- compose file: [dev/rauthy/compose.yaml](dev/rauthy/compose.yaml)
+- client bootstrap: [dev/rauthy/bootstrap/clients.json](dev/rauthy/bootstrap/clients.json)
+- user bootstrap: [dev/rauthy/bootstrap/users.json](dev/rauthy/bootstrap/users.json)
+
+Start the provider:
+
+```sh
+bun run rauthy:up
 ```
 
-You have two ways to provide it.
+Stop it:
 
-### 1. Use the token screen
-
-1. Open [http://localhost:3000](http://localhost:3000)
-2. Paste a bearer token into the token screen
-3. Click `Save token`
-
-### 2. Set it manually in the browser console
-
-```js
-sessionStorage.setItem('sprout.auth.token', 'dev-token')
-location.reload()
+```sh
+bun run rauthy:down
 ```
 
-To clear it:
+Then start the app:
 
-```js
-sessionStorage.removeItem('sprout.auth.token')
-location.reload()
+```sh
+bun run dev:oidc
 ```
 
-Token guidance:
+Manual login flow:
 
-- In mock mode, any non-empty string is enough
-- In real API mode, use a valid Sprout bearer token
-- The token is stored only for the current browser session
+1. Open [http://localhost:3101/login](http://localhost:3101/login).
+2. Click `Continue with OIDC`.
+3. Authenticate against the local provider.
+4. Confirm you are redirected back into the protected route.
+5. Use `Sign out` to verify logout and session cleanup.
 
 ## Development Modes
 
@@ -135,13 +180,14 @@ Token guidance:
 
 This is the default local path.
 
-- MSW intercepts browser requests
-- the UI consumes the same typed API shapes as real mode
-- seeded data includes healthy and degraded sites, machine lifecycle coverage, workflows, approvals, policy decisions, and evidence
+- The browser talks to `/api/sprout/*`
+- MSW intercepts those same-origin requests
+- The UI consumes the same typed API shapes as real mode
+- Seeded data includes healthy and degraded sites, machine lifecycle coverage, workflows, approvals, policy decisions, and evidence
 
 ### Real API mode
 
-Use real mode when you want to hit a live Sprout backend:
+Use real mode when you want the BFF to hit a live Sprout backend:
 
 ```sh
 VITE_SPROUT_USE_MOCKS=false bun run dev
@@ -151,8 +197,13 @@ Or set it in `.env.local`:
 
 ```sh
 VITE_SPROUT_USE_MOCKS=false
-VITE_SPROUT_API_BASE_URL=http://localhost:8080
+SPROUT_API_BASE_URL=http://localhost:8080
 ```
+
+Important backend dependency:
+
+- Sprout, or a gateway in front of it, must trust the issuer, audience, and scopes of the chosen IdP.
+- If Sprout cannot validate provider-issued access tokens directly, the BFF needs a token-exchange step before calling the upstream API.
 
 ## Useful Commands
 
@@ -162,10 +213,22 @@ Run the dev server:
 bun run dev
 ```
 
-Run tests:
+Run the OIDC dev server:
+
+```sh
+bun run dev:oidc
+```
+
+Run unit and integration tests:
 
 ```sh
 bun run test
+```
+
+Run Playwright E2E:
+
+```sh
+bun run test:e2e
 ```
 
 Run a production build:
@@ -191,9 +254,10 @@ bun run codegen:openapi
 - API contract: [openapi/openapi.yaml](openapi/openapi.yaml)
 - generated schema: [src/api/generated/schema.ts](src/api/generated/schema.ts)
 - typed API layer: [src/api/sprout.ts](src/api/sprout.ts)
+- BFF proxy: [src/routes/api/sprout/$.tsx](src/routes/api/sprout/$.tsx)
+- auth server implementation: [src/lib/auth.server.ts](src/lib/auth.server.ts)
+- session query provider: [src/lib/session.tsx](src/lib/session.tsx)
 - mock handlers: [src/mocks/handlers.ts](src/mocks/handlers.ts)
-- runtime env parsing: [src/lib/env.ts](src/lib/env.ts)
-- session/token logic: [src/lib/session.tsx](src/lib/session.tsx)
 
 ## Troubleshooting
 
@@ -213,28 +277,32 @@ Stop it:
 kill <PID>
 ```
 
-Then start the app again:
+Then start the app again.
 
-```sh
-bun run dev
-```
-
-### The app loads but stays on the token-required screen
-
-The token is missing from `sessionStorage["sprout.auth.token"]`.
-
-Fix it by either:
-
-- pasting a token into the UI
-- setting it manually in the browser console
-
-### The app loads but queries fail
+### The app redirects to `/login` and stays there
 
 Check these first:
 
-- `VITE_SPROUT_USE_MOCKS` is set how you expect
-- `VITE_SPROUT_API_BASE_URL` points at the correct backend in real mode
-- the browser session contains a valid token in real mode
+- `AUTH_SESSION_SECRET`, `OIDC_ISSUER_URL`, and `OIDC_CLIENT_ID` are set
+- the provider is reachable at `OIDC_ISSUER_URL`
+- the configured redirect URI matches the OIDC client
+- the browser accepted the session cookie
+
+### The login screen shows an auth configuration error
+
+The server-side OIDC env is incomplete or invalid. Start with the minimum required keys and verify the issuer URL exposes discovery metadata.
+
+### `bun run rauthy:up` fails with a `podman` or port binding error
+
+Podman is required for the bundled Rauthy workflow and Playwright OIDC verification. Make sure `podman` and `podman compose` are available on `PATH`, and that ports `9443` and `3101` are not already in use.
+
+### The app loads but upstream queries fail in real mode
+
+Check these first:
+
+- `SPROUT_API_BASE_URL` points at the correct backend
+- Sprout trusts the configured OIDC issuer and client audience
+- the authenticated user actually has the scopes and roles expected by the backend
 
 ## Verification Status
 
@@ -246,4 +314,11 @@ bun run test
 bun run build
 ```
 
-These should all pass on the current Solid 2 beta stack.
+Browser OIDC verification:
+
+```sh
+bun run rauthy:up
+bun run test:e2e
+```
+
+The browser flow depends on Podman because the bundled local IdP is Rauthy.

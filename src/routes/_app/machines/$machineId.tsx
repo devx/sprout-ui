@@ -37,8 +37,8 @@ function MachineDetailRoute() {
 
   const query = createQuery(() => ({
     queryKey: queryKeys.machine(params().machineId),
-    queryFn: () => fetchMachineWorkspace(session.token() || '', params().machineId),
-    enabled: session.status() === 'ready',
+    queryFn: () => fetchMachineWorkspace(params().machineId),
+    enabled: session.status() === 'authenticated',
     refetchInterval: 10_000,
   }))
 
@@ -57,7 +57,7 @@ function MachineDetailRoute() {
       const action = machineAction()
 
       if (action === 'provision') {
-        return performMachineWorkflowAction(session.token() || '', params().machineId, action, {
+        return performMachineWorkflowAction(params().machineId, action, {
           imageRef: imageRef(),
           profileRef: profileRef(),
           requestedBy: requestedBy(),
@@ -66,7 +66,7 @@ function MachineDetailRoute() {
       }
 
       if (action === 'image') {
-        return performMachineWorkflowAction(session.token() || '', params().machineId, action, {
+        return performMachineWorkflowAction(params().machineId, action, {
           mediaUrl: mediaUrl(),
           bootSource: bootSource(),
           requestedBy: requestedBy(),
@@ -75,14 +75,14 @@ function MachineDetailRoute() {
       }
 
       if (action === 'boot-source') {
-        return performMachineWorkflowAction(session.token() || '', params().machineId, action, {
+        return performMachineWorkflowAction(params().machineId, action, {
           bootSource: bootSource(),
           requestedBy: requestedBy(),
           reason: reason(),
         })
       }
 
-      return performMachineWorkflowAction(session.token() || '', params().machineId, action, {
+      return performMachineWorkflowAction(params().machineId, action, {
         requestedBy: requestedBy(),
         reason: reason(),
       })
@@ -92,7 +92,7 @@ function MachineDetailRoute() {
 
   const day2Mutation = createMutation(() => ({
     mutationFn: () =>
-      performDay2Action(session.token() || '', {
+      performDay2Action({
         machineId: params().machineId,
         action: day2Action(),
         reason: reason(),

@@ -1,14 +1,13 @@
 import { Show, createEffect, createSignal } from 'solid-js'
 import type { ParentProps } from 'solid-js'
 import { AppShell } from '~/components/app-shell'
-import { TokenRequired } from '~/components/token-required'
+import { SessionRequired } from '~/components/session-required'
 import { appEnv } from '~/lib/env'
 import { getAppGateView } from '~/lib/app-gate'
 import { ensureMockingStarted } from '~/lib/mocking'
 import { useSession } from '~/lib/session'
 
 type AppEnvironment = {
-  apiBaseUrl: string
   useMocks: boolean
 }
 
@@ -43,10 +42,9 @@ export function AppGate(props: AppGateProps) {
       <Show
         when={view() === 'app'}
         fallback={
-          <TokenRequired
-            apiBaseUrl={environment().apiBaseUrl}
+          <SessionRequired
+            configError={session.configError()}
             useMocks={environment().useMocks}
-            onSaveToken={(value) => session.setToken(value)}
           />
         }
       >

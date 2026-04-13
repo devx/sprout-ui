@@ -31,14 +31,13 @@ function SitesRoute() {
 
   const query = createQuery(() => ({
     queryKey: queryKeys.sites(search()),
-    queryFn: () => fetchSitesData(session.token() || '', search()),
-    enabled: session.status() === 'ready',
+    queryFn: () => fetchSitesData(search()),
+    enabled: session.status() === 'authenticated',
     refetchInterval: 30_000,
   }))
 
   const mutation = createMutation(() => ({
-    mutationFn: (payload: { name: string; slug: string }) =>
-      createSite(session.token() || '', payload),
+    mutationFn: (payload: { name: string; slug: string }) => createSite(payload),
     onSuccess: async () => {
       setName('')
       setSlug('')

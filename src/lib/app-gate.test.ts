@@ -2,18 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { getAppGateView } from './app-gate'
 
 describe('getAppGateView', () => {
-  it('stays in booting until the client bootstrap completes', () => {
-    expect(getAppGateView(false, 'hydrating')).toBe('booting')
-    expect(getAppGateView(false, 'missing-token')).toBe('booting')
-    expect(getAppGateView(false, 'ready')).toBe('booting')
+  it('stays in booting until bootstrap completes and the session query resolves', () => {
+    expect(getAppGateView(false, 'loading')).toBe('booting')
+    expect(getAppGateView(false, 'unauthenticated')).toBe('booting')
+    expect(getAppGateView(false, 'authenticated')).toBe('booting')
+    expect(getAppGateView(true, 'loading')).toBe('booting')
   })
 
-  it('requires a token after bootstrap when the session is not ready', () => {
-    expect(getAppGateView(true, 'hydrating')).toBe('token-required')
-    expect(getAppGateView(true, 'missing-token')).toBe('token-required')
+  it('shows the session-required state after bootstrap when the session is unauthenticated', () => {
+    expect(getAppGateView(true, 'unauthenticated')).toBe('session-required')
   })
 
-  it('unlocks the application when the bootstrap is complete and a token exists', () => {
-    expect(getAppGateView(true, 'ready')).toBe('app')
+  it('unlocks the application when the bootstrap is complete and a valid session exists', () => {
+    expect(getAppGateView(true, 'authenticated')).toBe('app')
   })
 })

@@ -28,8 +28,8 @@ function WorkflowDetailRoute() {
 
   const query = createQuery(() => ({
     queryKey: queryKeys.workflow(params().workflowId, search()),
-    queryFn: () => fetchWorkflowWorkspace(session.token() || '', params().workflowId, search()),
-    enabled: session.status() === 'ready',
+    queryFn: () => fetchWorkflowWorkspace(params().workflowId, search()),
+    enabled: session.status() === 'authenticated',
     refetchInterval: 5_000,
   }))
 

@@ -27,8 +27,8 @@ function MachinesRoute() {
 
   const query = createQuery(() => ({
     queryKey: queryKeys.machines(search()),
-    queryFn: () => fetchMachinesData(session.token() || '', search()),
-    enabled: session.status() === 'ready',
+    queryFn: () => fetchMachinesData(search()),
+    enabled: session.status() === 'authenticated',
     refetchInterval: 30_000,
   }))
 

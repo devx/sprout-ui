@@ -1,6 +1,5 @@
 import createClient from 'openapi-fetch'
 import type { components, paths } from './generated/schema'
-import { appEnv } from '~/lib/env'
 import type {
   MachinesSearch,
   OverviewSearch,
@@ -156,12 +155,9 @@ export class ApiError extends Error {
   }
 }
 
-function createSproutClient(token: string) {
+function createSproutClient() {
   return createClient<paths>({
-    baseUrl: appEnv.apiBaseUrl,
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+    baseUrl: '/api/sprout',
   })
 }
 
@@ -427,8 +423,8 @@ async function listProfiles(client: SproutClient) {
   return result.items as Profile[]
 }
 
-export async function fetchOverviewData(token: string, search: OverviewSearch) {
-  const client = createSproutClient(token)
+export async function fetchOverviewData(search: OverviewSearch) {
+  const client = createSproutClient()
   const sites = await listSites(client)
   const [healths, workflows] = await Promise.all([
     getSiteHealths(client, sites),
@@ -489,8 +485,8 @@ export async function fetchOverviewData(token: string, search: OverviewSearch) {
   } satisfies OverviewScreenData
 }
 
-export async function fetchSitesData(token: string, search: SitesSearch) {
-  const client = createSproutClient(token)
+export async function fetchSitesData(search: SitesSearch) {
+  const client = createSproutClient()
   const sites = await listSites(client)
   const [healths, workflows] = await Promise.all([
     getSiteHealths(client, sites),
@@ -532,11 +528,10 @@ export async function fetchSitesData(token: string, search: SitesSearch) {
 }
 
 export async function fetchSiteWorkspace(
-  token: string,
   siteId: string,
   _search: SiteDetailSearch,
 ) {
-  const client = createSproutClient(token)
+  const client = createSproutClient()
   const [site, health, agents, machines, workflows, auditEvents, artifacts, images] =
     await Promise.all([
       requireData(
@@ -612,8 +607,8 @@ export async function fetchSiteWorkspace(
   } satisfies SiteWorkspaceData
 }
 
-export async function fetchMachinesData(token: string, search: MachinesSearch) {
-  const client = createSproutClient(token)
+export async function fetchMachinesData(search: MachinesSearch) {
+  const client = createSproutClient()
   const [sites, machines, workflows, actionExecutions] = await Promise.all([
     listSites(client),
     listMachines(client),
@@ -702,8 +697,8 @@ export async function fetchMachinesData(token: string, search: MachinesSearch) {
   } satisfies MachinesScreenData
 }
 
-export async function fetchMachineWorkspace(token: string, machineId: string) {
-  const client = createSproutClient(token)
+export async function fetchMachineWorkspace(machineId: string) {
+  const client = createSproutClient()
   const [machine, workflows, actionExecutions, approvals, policyDecisions, auditEvents, day2Actions, images, profiles, artifacts, sites] =
     await Promise.all([
       requireData(
@@ -774,8 +769,8 @@ export async function fetchMachineWorkspace(token: string, machineId: string) {
   } satisfies MachineWorkspaceData
 }
 
-export async function fetchWorkflowsData(token: string, search: WorkflowsSearch) {
-  const client = createSproutClient(token)
+export async function fetchWorkflowsData(search: WorkflowsSearch) {
+  const client = createSproutClient()
   const [workflows, sites, machines] = await Promise.all([
     listWorkflows(client),
     listSites(client),
@@ -863,11 +858,10 @@ export async function fetchWorkflowsData(token: string, search: WorkflowsSearch)
 }
 
 export async function fetchWorkflowWorkspace(
-  token: string,
   workflowId: string,
   _search: WorkflowDetailSearch,
 ) {
-  const client = createSproutClient(token)
+  const client = createSproutClient()
   const workflow = (await requireData(
     client.GET('/v1/workflows/{workflowId}', {
       params: { path: { workflowId } },
@@ -877,7 +871,7 @@ export async function fetchWorkflowWorkspace(
 
   const [events, machineWorkspace] = await Promise.all([
     listWorkflowEvents(client, workflowId),
-    fetchMachineWorkspace(token, workflow.machineId),
+    fetchMachineWorkspace(workflow.machineId),
   ])
 
   const execution =
@@ -900,8 +894,8 @@ export async function fetchWorkflowWorkspace(
   } satisfies WorkflowWorkspaceData
 }
 
-export async function createSite(token: string, payload: CreateSiteRequest) {
-  const client = createSproutClient(token)
+export async function createSite(payload: CreateSiteRequest) {
+  const client = createSproutClient()
   return (await requireData(
     client.POST('/v1/sites', { body: payload }),
     'Failed to create site',
@@ -909,7 +903,6 @@ export async function createSite(token: string, payload: CreateSiteRequest) {
 }
 
 export async function performMachineWorkflowAction(
-  token: string,
   machineId: string,
   action: MachineActionName,
   payload:
@@ -918,7 +911,7 @@ export async function performMachineWorkflowAction(
     | ImageMachineRequest
     | BootSourceRequest,
 ) {
-  const client = createSproutClient(token)
+  const client = createSproutClient()
   const request =
     action === 'commission'
       ? client.POST('/v1/machines/{machineId}/actions/commission', {
@@ -963,16 +956,16 @@ export async function performMachineWorkflowAction(
   return (await requireData(request, `Failed to ${action} machine`)) as WorkflowRun
 }
 
-export async function performDay2Action(token: string, payload: ExecuteActionRequest) {
-  const client = createSproutClient(token)
+export async function performDay2Action(payload: ExecuteActionRequest) {
+  const client = createSproutClient()
   return (await requireData(
     client.POST('/v1/action-executions', { body: payload }),
     'Failed to create day-2 action execution',
   )) as ActionExecution
 }
 
-export async function createApproval(token: string, payload: ApprovalRequest) {
-  const client = createSproutClient(token)
+export async function createApproval(payload: ApprovalRequest) {
+  const client = createSproutClient()
   return (await requireData(
     client.POST('/v1/approvals', { body: payload }),
     'Failed to create approval',

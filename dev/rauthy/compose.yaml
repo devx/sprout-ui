@@ -1,0 +1,17 @@
+services:
+  rauthy:
+    image: ghcr.io/sebadob/rauthy:0.35.0
+    environment:
+      LOCAL_TEST: "true"
+      BOOTSTRAP_DIR: /app/bootstrap
+      PUB_URL: localhost:9443
+    ports:
+      - "9443:8443"
+    volumes:
+      - ./bootstrap:/app/bootstrap:ro
+      - rauthy-data:/app/data
+      - rauthy-tls:/app/tls
+
+volumes:
+  rauthy-data:
+  rauthy-tls:
