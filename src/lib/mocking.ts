@@ -7,7 +7,7 @@ export async function ensureMockingStarted(useMocks: boolean) {
 
   const { worker } = await import('~/mocks/browser')
   await worker.start({
-    onUnhandledRequest: 'bypass',
+    onUnhandledFrame: 'bypass',
     quiet: true,
   })
   started = true

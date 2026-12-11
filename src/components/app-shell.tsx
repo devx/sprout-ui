@@ -1,5 +1,6 @@
 import { For, Show, createSignal } from 'solid-js'
-import type { JSX, ParentProps } from 'solid-js'
+import type { ParentProps } from 'solid-js'
+import type { JSX } from '@solidjs/web'
 import { Link, useRouterState } from '@tanstack/solid-router'
 import { appEnv } from '~/lib/env'
 import { useSession } from '~/lib/session'
@@ -40,15 +41,15 @@ export function AppShell(props: ParentProps<{ children: JSX.Element }>) {
           <For each={NAV_ITEMS}>
             {(item) => (
               <Link
-                to={item().to}
-                search={item().search}
+                to={item.to}
+                search={item.search}
                 class={cn(
                   'app-shell__nav-link',
-                  pathname().startsWith(item().to) && 'app-shell__nav-link--active',
+                  pathname().startsWith(item.to) && 'app-shell__nav-link--active',
                 )}
                 onClick={() => setNavOpen(false)}
               >
-                {item().label}
+                {item.label}
               </Link>
             )}
           </For>

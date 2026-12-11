@@ -1,5 +1,5 @@
 import { createFileRoute, redirect } from '@tanstack/solid-router'
-import { createQuery } from '@tanstack/solid-query'
+import { useQuery } from '@tanstack/solid-query'
 import { getSessionSnapshotFn } from '~/lib/auth-rpc'
 import { getLoginRouteRedirect } from '~/lib/auth-route'
 import { sanitizeRedirectTarget } from '~/lib/auth-session'
@@ -33,7 +33,7 @@ export const Route = createFileRoute('/login')({
 
 function LoginRoute() {
   const search = Route.useSearch()
-  const sessionQuery = createQuery(() => ({
+  const sessionQuery = useQuery(() => ({
     queryKey: ['login-session'],
     queryFn: () => getSessionSnapshotFn(),
   }))

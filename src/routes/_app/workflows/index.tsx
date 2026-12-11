@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/solid-router'
-import { createQuery } from '@tanstack/solid-query'
+import { useQuery } from '@tanstack/solid-query'
 import { Match, Switch } from 'solid-js'
 import { fetchWorkflowsData } from '~/api/sprout'
 import { DataTable, FilterInput, FreshnessPill, Metric, PageHeader, PageSurface, Panel, StatusPill, TableLink, Timestamp, ToggleGroup } from '~/components/ui'
@@ -25,7 +25,7 @@ function WorkflowsRoute() {
   const search = Route.useSearch()
   const navigate = useNavigate({ from: '/workflows/' })
 
-  const query = createQuery(() => ({
+  const query = useQuery(() => ({
     queryKey: queryKeys.workflows(search()),
     queryFn: () => fetchWorkflowsData(search()),
     enabled: session.status() === 'authenticated',

@@ -7,11 +7,13 @@ import type {
   Day2Action,
   EvidenceRecord,
   Image,
+  ImagePreset,
   Machine,
   PolicyDecision,
   Profile,
   Site,
   SiteHealth,
+  SyncJob,
   WorkflowEvent,
   WorkflowRun,
 } from '~/api/sprout'
@@ -22,6 +24,8 @@ export type MockDb = {
   agents: Agent[]
   artifacts: Artifact[]
   images: Image[]
+  imagePresets: ImagePreset[]
+  syncJobs: SyncJob[]
   profiles: Profile[]
   machines: Machine[]
   workflows: WorkflowRun[]
@@ -187,6 +191,91 @@ const seed: MockDb = {
       artifactRef: 'artifact:rhel',
       kernelPath: 'vmlinuz',
       initrdPath: 'initrd.img',
+    },
+  ],
+  imagePresets: [
+    {
+      id: 'talos-v1.14.8-x86_64',
+      osFamily: 'talos',
+      version: 'v1.14.8',
+      architecture: 'x86_64',
+      name: 'Talos Linux v1.14.8 (x86_64)',
+      defaultPrefix: 'talos/v1.14.8/x86_64',
+      kernelPath: 'vmlinuz',
+      initrdPath: 'initramfs.xz',
+      stage2Path: 'metal-amd64.iso',
+      recommendedCmdline:
+        'talos.platform=metal console=tty0 slab_nomerge pti=on consoleblank=0 printk.devkmsg=on selinux=1 module.sig_enforce=1 proc_mem.force_override=never',
+      upstream: { osFamily: 'talos', version: 'v1.14.8', architecture: 'x86_64' },
+    },
+    {
+      id: 'fedora-44-x86_64',
+      osFamily: 'fedora',
+      version: '44',
+      architecture: 'x86_64',
+      name: 'Fedora 44 Everything (x86_64)',
+      defaultPrefix: 'fedora/44/x86_64',
+      kernelPath: 'vmlinuz',
+      initrdPath: 'initrd.img',
+      stage2Path: 'install.img',
+      recommendedCmdline: 'ip=dhcp',
+      upstream: { osFamily: 'fedora', version: '44', architecture: 'x86_64' },
+    },
+    {
+      id: 'ubuntu-24.04-x86_64',
+      osFamily: 'ubuntu',
+      version: '24.04',
+      architecture: 'x86_64',
+      name: 'Ubuntu 24.04 LTS (x86_64)',
+      defaultPrefix: 'ubuntu/24.04/x86_64',
+      kernelPath: 'vmlinuz',
+      initrdPath: 'initrd',
+      stage2Path: 'live-server.iso',
+      recommendedCmdline: 'ip=dhcp autoinstall',
+      upstream: { osFamily: 'ubuntu', version: '24.04', architecture: 'x86_64' },
+    },
+    {
+      id: 'ubuntu-26.04-x86_64',
+      osFamily: 'ubuntu',
+      version: '26.04',
+      architecture: 'x86_64',
+      name: 'Ubuntu 26.04 LTS (x86_64)',
+      defaultPrefix: 'ubuntu/26.04/x86_64',
+      kernelPath: 'vmlinuz',
+      initrdPath: 'initrd',
+      stage2Path: 'live-server.iso',
+      recommendedCmdline: 'ip=dhcp autoinstall',
+      upstream: { osFamily: 'ubuntu', version: '26.04', architecture: 'x86_64' },
+    },
+    {
+      id: 'nixos-nixos-unstable-x86_64',
+      osFamily: 'nixos',
+      version: 'nixos-unstable',
+      architecture: 'x86_64',
+      name: 'NixOS Unstable Netboot (x86_64)',
+      defaultPrefix: 'nixos/nixos-unstable/x86_64',
+      kernelPath: 'bzImage',
+      initrdPath: 'initrd',
+      recommendedCmdline: 'initrd=initrd loglevel=4',
+      upstream: {
+        osFamily: 'nixos',
+        version: 'nixos-unstable',
+        architecture: 'x86_64',
+        nixosSource: 'community',
+      },
+    },
+  ],
+  syncJobs: [
+    {
+      id: 'sync-atl-01',
+      siteId: 'site-atl',
+      artifactRef: 'artifact:ubuntu',
+      mode: 'preseed',
+      status: 'succeeded',
+      assignedAgentId: 'agent-atl-1',
+      resultSummary: 'synced ubuntu 24.04 (x86_64): vmlinuz, initrd',
+      createdAt: isoMinutesAgo(30),
+      updatedAt: isoMinutesAgo(28),
     },
   ],
   profiles: [

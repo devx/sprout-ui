@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/solid-router'
-import { createQuery } from '@tanstack/solid-query'
+import { useQuery } from '@tanstack/solid-query'
 import { For, Match, Show, Switch } from 'solid-js'
 import { fetchOverviewData } from '~/api/sprout'
 import { Metric, PageHeader, PageSurface, Panel, DataTable, FilterInput, ToggleGroup, FreshnessPill, StatusPill, TableLink, Timestamp } from '~/components/ui'
@@ -21,7 +21,7 @@ function OverviewRoute() {
   const search = Route.useSearch()
   const navigate = useNavigate({ from: '/overview' })
 
-  const query = createQuery(() => ({
+  const query = useQuery(() => ({
     queryKey: queryKeys.overview(search()),
     queryFn: () => fetchOverviewData(search()),
     enabled: session.status() === 'authenticated',
@@ -167,12 +167,12 @@ function OverviewRoute() {
                   {(workflow) => (
                     <div class="list-row">
                       <div>
-                        <strong>{workflow().type}</strong>
-                        <div class="muted">{workflow().requestedBy}</div>
+                        <strong>{workflow.type}</strong>
+                        <div class="muted">{workflow.requestedBy}</div>
                       </div>
                       <div class="list-row__meta">
-                        <StatusPill tone={toneForStatus(workflow().status)}>{workflow().status}</StatusPill>
-                        <Timestamp value={workflow().completedAt || workflow().startedAt} />
+                        <StatusPill tone={toneForStatus(workflow.status)}>{workflow.status}</StatusPill>
+                        <Timestamp value={workflow.completedAt || workflow.startedAt} />
                       </div>
                     </div>
                   )}

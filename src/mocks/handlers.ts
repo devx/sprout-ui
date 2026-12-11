@@ -4,9 +4,17 @@ import type {
   ActionExecution,
   Approval,
   ApprovalRequest,
+  Artifact,
   AuditEvent,
+  CreateArtifactRequest,
+  CreateImageRequest,
+  CreateProfileRequest,
+  CreateSyncJobRequest,
   ExecuteActionRequest,
+  Image,
   Machine,
+  Profile,
+  SyncJob,
   WorkflowEvent,
   WorkflowRun,
 } from '~/api/sprout'
@@ -313,8 +321,104 @@ export const handlers = [
     return HttpResponse.json({ items })
   }),
   http.get(apiRoute('/v1/artifacts'), () => HttpResponse.json({ items: mockDb.artifacts })),
+  http.post(apiRoute('/v1/artifacts'), async ({ request }) => {
+    const body = (await request.json()) as CreateArtifactRequest
+    const artifact: Artifact = {
+      id: nextId('artifact'),
+      ref: body.ref,
+      name: body.name,
+      backend: body.backend,
+      baseUrl: body.baseUrl,
+      bucket: body.bucket,
+      prefix: body.prefix,
+      upstream: body.upstream,
+    }
+    mockDb.artifacts.push(artifact)
+    return HttpResponse.json(artifact, { status: 201 })
+  }),
+  http.get(apiRoute('/v1/image-presets'), ({ request }) => {
+    const osFamily = new URL(request.url).searchParams.get('osFamily')
+    const items = osFamily
+      ? mockDb.imagePresets.filter((item) => item.osFamily === osFamily)
+      : mockDb.imagePresets
+    return HttpResponse.json({ items })
+  }),
+  http.get(apiRoute('/v1/talos/versions'), () =>
+    HttpResponse.json({ items: ['v1.13.13', 'v1.14.7', 'v1.14.8'] }),
+  ),
+  http.get(apiRoute('/v1/talos/extensions'), () =>
+    HttpResponse.json({
+      items: [
+        {
+          name: 'siderolabs/btrfs',
+          ref: 'ghcr.io/siderolabs/btrfs:v1.14.8',
+          description: 'Btrfs filesystem support',
+        },
+        {
+          name: 'siderolabs/qemu-guest-agent',
+          ref: 'ghcr.io/siderolabs/qemu-guest-agent:v1.14.8',
+          description: 'QEMU Guest Agent',
+        },
+        {
+          name: 'siderolabs/nvme-cli',
+          ref: 'ghcr.io/siderolabs/nvme-cli:v1.14.8',
+          description: 'NVMe management utilities',
+        },
+      ],
+    }),
+  ),
   http.get(apiRoute('/v1/images'), () => HttpResponse.json({ items: mockDb.images })),
+  http.post(apiRoute('/v1/images'), async ({ request }) => {
+    const body = (await request.json()) as CreateImageRequest
+    const image: Image = {
+      id: nextId('img'),
+      ref: body.ref,
+      name: body.name,
+      architecture: body.architecture,
+      osFamily: body.osFamily,
+      artifactRef: body.artifactRef,
+      kernelPath: body.kernelPath,
+      initrdPath: body.initrdPath,
+      stage2Path: body.stage2Path,
+      kernelArgs: body.kernelArgs,
+    }
+    mockDb.images.push(image)
+    return HttpResponse.json(image, { status: 201 })
+  }),
+  http.get(apiRoute('/v1/sync-jobs'), ({ request }) => {
+    const siteId = new URL(request.url).searchParams.get('siteId')
+    const items = siteId
+      ? mockDb.syncJobs.filter((item) => item.siteId === siteId)
+      : mockDb.syncJobs
+    return HttpResponse.json({ items })
+  }),
+  http.post(apiRoute('/v1/sync-jobs'), async ({ request }) => {
+    const body = (await request.json()) as CreateSyncJobRequest
+    const job: SyncJob = {
+      id: nextId('sync'),
+      siteId: body.siteId,
+      artifactRef: body.artifactRef,
+      mode: body.mode,
+      status: 'succeeded',
+      resultSummary: `synced ${body.artifactRef} (${body.mode})`,
+      createdAt: nowIso(),
+      updatedAt: nowIso(),
+    }
+    mockDb.syncJobs.unshift(job)
+    return HttpResponse.json(job, { status: 201 })
+  }),
   http.get(apiRoute('/v1/profiles'), () => HttpResponse.json({ items: mockDb.profiles })),
+  http.post(apiRoute('/v1/profiles'), async ({ request }) => {
+    const body = (await request.json()) as CreateProfileRequest
+    const profile: Profile = {
+      id: nextId('profile'),
+      ref: body.ref,
+      name: body.name,
+      cloudConfigTemplate: body.cloudConfigTemplate,
+    }
+    mockDb.profiles.push(profile)
+    return HttpResponse.json(profile, { status: 201 })
+  }),
   http.post(apiRoute('/v1/machines/:machineId/actions/:action'), async ({ params, request }) => {
     const machine = mockDb.machines.find((item) => item.id === params.machineId)
 

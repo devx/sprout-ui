@@ -143,6 +143,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/image-presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List curated OS image presets */
+        get: operations["listImagePresets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/talos/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTalosVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/talos/extensions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTalosExtensions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/images": {
         parameters: {
             query?: never;
@@ -946,6 +995,27 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** @enum {string} */
+        OSFamily: "talos" | "fedora" | "ubuntu" | "nixos";
+        UpstreamSpec: {
+            osFamily: components["schemas"]["OSFamily"];
+            version: string;
+            architecture?: string;
+            baseUrl?: string;
+            talosSchematic?: string;
+            talosExtensions?: string[];
+            talosExtraKernelArgs?: string[];
+            /** @enum {string} */
+            nixosSource?: "community" | "hydra";
+            includeStage2?: boolean;
+        };
+        TalosExtension: {
+            name: string;
+            ref: string;
+            digest?: string;
+            author?: string;
+            description?: string;
+        };
         Artifact: {
             id: string;
             ref: string;
@@ -955,6 +1025,7 @@ export interface components {
             baseUrl: string;
             bucket?: string;
             prefix?: string;
+            upstream?: components["schemas"]["UpstreamSpec"];
         };
         CreateArtifactRequest: {
             ref: string;
@@ -964,23 +1035,43 @@ export interface components {
             baseUrl: string;
             bucket?: string;
             prefix?: string;
+            upstream?: components["schemas"]["UpstreamSpec"];
         };
         Image: {
             id: string;
             ref: string;
             name: string;
             architecture: string;
+            osFamily?: components["schemas"]["OSFamily"];
             artifactRef: string;
             kernelPath: string;
             initrdPath: string;
+            stage2Path?: string;
+            kernelArgs?: string;
         };
         CreateImageRequest: {
             ref: string;
             name: string;
             architecture: string;
+            osFamily?: components["schemas"]["OSFamily"];
             artifactRef: string;
             kernelPath: string;
             initrdPath: string;
+            stage2Path?: string;
+            kernelArgs?: string;
+        };
+        ImagePreset: {
+            id: string;
+            osFamily: components["schemas"]["OSFamily"];
+            version: string;
+            architecture: string;
+            name: string;
+            defaultPrefix: string;
+            kernelPath: string;
+            initrdPath: string;
+            stage2Path?: string;
+            recommendedCmdline: string;
+            upstream: components["schemas"]["UpstreamSpec"];
         };
         Profile: {
             id: string;
@@ -1594,6 +1685,75 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+        };
+    };
+    listImagePresets: {
+        parameters: {
+            query?: {
+                osFamily?: components["schemas"]["OSFamily"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Image presets retrieved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ImagePreset"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+        };
+    };
+    listTalosVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: string[];
+                    };
+                };
+            };
+        };
+    };
+    listTalosExtensions: {
+        parameters: {
+            query?: {
+                version?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["TalosExtension"][];
+                    };
+                };
+            };
         };
     };
     listImages: {

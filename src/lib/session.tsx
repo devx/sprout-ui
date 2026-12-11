@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'solid-js'
-import type { Accessor, JSX } from 'solid-js'
-import { createQuery } from '@tanstack/solid-query'
+import type { Accessor } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { useQuery } from '@tanstack/solid-query'
 import { getSessionSnapshotFn } from './auth-rpc'
 import type { AuthUser } from './auth-types'
 
@@ -17,7 +18,7 @@ type SessionContextValue = {
 const SessionContext = createContext<SessionContextValue>()
 
 export function SessionProvider(props: { children: JSX.Element }) {
-  const sessionQuery = createQuery(() => ({
+  const sessionQuery = useQuery(() => ({
     queryKey: ['session'],
     queryFn: () => getSessionSnapshotFn(),
     staleTime: 0,

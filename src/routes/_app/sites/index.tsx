@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/solid-router'
-import { createMutation, createQuery, useQueryClient } from '@tanstack/solid-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/solid-query'
 import { For, Match, Show, Switch, createSignal } from 'solid-js'
 import { createSite, fetchSitesData } from '~/api/sprout'
 import { DataTable, FilterInput, FreshnessPill, PageHeader, PageSurface, Panel, StatusPill, TableLink, ToggleGroup, Timestamp } from '~/components/ui'
@@ -29,14 +29,14 @@ function SitesRoute() {
   const [name, setName] = createSignal('')
   const [slug, setSlug] = createSignal('')
 
-  const query = createQuery(() => ({
+  const query = useQuery(() => ({
     queryKey: queryKeys.sites(search()),
     queryFn: () => fetchSitesData(search()),
     enabled: session.status() === 'authenticated',
     refetchInterval: 30_000,
   }))
 
-  const mutation = createMutation(() => ({
+  const mutation = useMutation(() => ({
     mutationFn: (payload: { name: string; slug: string }) => createSite(payload),
     onSuccess: async () => {
       setName('')

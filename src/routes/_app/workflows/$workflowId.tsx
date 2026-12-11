@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/solid-router'
-import { createQuery } from '@tanstack/solid-query'
+import { useQuery } from '@tanstack/solid-query'
 import { For, Match, Show, Switch } from 'solid-js'
 import { fetchWorkflowWorkspace } from '~/api/sprout'
 import { Drawer, FreshnessPill, KeyValueList, PageHeader, PageSurface, Panel, StatusPill, Timestamp } from '~/components/ui'
@@ -26,7 +26,7 @@ function WorkflowDetailRoute() {
   const search = Route.useSearch()
   const navigate = useNavigate({ from: '/workflows/$workflowId' })
 
-  const query = createQuery(() => ({
+  const query = useQuery(() => ({
     queryKey: queryKeys.workflow(params().workflowId, search()),
     queryFn: () => fetchWorkflowWorkspace(params().workflowId, search()),
     enabled: session.status() === 'authenticated',
@@ -93,16 +93,16 @@ function WorkflowDetailRoute() {
                       <button
                         class="timeline__item"
                         type="button"
-                        onClick={() => openPanel('logs', event().id)}
+                        onClick={() => openPanel('logs', event.id)}
                       >
                         <div class="timeline__marker" />
                         <div class="timeline__content">
                           <div class="timeline__heading">
-                            <strong>{event().message}</strong>
-                            <StatusPill tone={toneForStatus(event().status)}>{event().status}</StatusPill>
+                            <strong>{event.message}</strong>
+                            <StatusPill tone={toneForStatus(event.status)}>{event.status}</StatusPill>
                           </div>
-                          <div class="muted">{event().details?.boundary || 'boundary not provided'}</div>
-                          <Timestamp value={event().createdAt} />
+                          <div class="muted">{event.details?.boundary || 'boundary not provided'}</div>
+                          <Timestamp value={event.createdAt} />
                         </div>
                       </button>
                     )}
@@ -123,13 +123,13 @@ function WorkflowDetailRoute() {
                         <button
                           class="list-row list-row--button"
                           type="button"
-                          onClick={() => openPanel('evidence', record().id)}
+                          onClick={() => openPanel('evidence', record.id)}
                         >
                           <div>
-                            <strong>{record().kind}</strong>
-                            <div class="muted">{record().uri}</div>
+                            <strong>{record.kind}</strong>
+                            <div class="muted">{record.uri}</div>
                           </div>
-                          <Timestamp value={record().createdAt} />
+                          <Timestamp value={record.createdAt} />
                         </button>
                       )}
                     </For>
@@ -152,11 +152,11 @@ function WorkflowDetailRoute() {
                     {(decision) => (
                       <div class="list-row">
                         <div>
-                          <strong>{decision().action}</strong>
-                          <div class="muted">{decision().reason}</div>
+                          <strong>{decision.action}</strong>
+                          <div class="muted">{decision.reason}</div>
                         </div>
-                        <StatusPill tone={decision().allowed ? 'good' : 'danger'}>
-                          {decision().allowed ? 'allowed' : 'denied'}
+                        <StatusPill tone={decision.allowed ? 'good' : 'danger'}>
+                          {decision.allowed ? 'allowed' : 'denied'}
                         </StatusPill>
                       </div>
                     )}
@@ -175,13 +175,13 @@ function WorkflowDetailRoute() {
                   {(event) => (
                     <KeyValueList
                       items={[
-                        { label: 'Message', value: event().message || 'No message' },
-                        { label: 'Status', value: event().status },
+                        { label: 'Message', value: event.message || 'No message' },
+                        { label: 'Status', value: event.status },
                         {
                           label: 'Boundary',
-                          value: event().details?.boundary || 'Not provided',
+                          value: event.details?.boundary || 'Not provided',
                         },
-                        { label: 'Created', value: <Timestamp value={event().createdAt} /> },
+                        { label: 'Created', value: <Timestamp value={event.createdAt} /> },
                       ]}
                     />
                   )}
@@ -192,9 +192,9 @@ function WorkflowDetailRoute() {
                   {(record) => (
                     <KeyValueList
                       items={[
-                        { label: 'Kind', value: record().kind },
-                        { label: 'URI', value: record().uri },
-                        { label: 'Created', value: <Timestamp value={record().createdAt} /> },
+                        { label: 'Kind', value: record.kind },
+                        { label: 'URI', value: record.uri },
+                        { label: 'Created', value: <Timestamp value={record.createdAt} /> },
                       ]}
                     />
                   )}

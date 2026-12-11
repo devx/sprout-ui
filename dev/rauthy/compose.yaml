@@ -1,6 +1,6 @@
 services:
   rauthy:
-    image: ghcr.io/sebadob/rauthy:0.35.0
+    image: ghcr.io/sebadob/rauthy:0.38.1
     environment:
       LOCAL_TEST: "true"
       BOOTSTRAP_DIR: /app/bootstrap

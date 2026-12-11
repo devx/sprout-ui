@@ -1,5 +1,6 @@
 import { For, Show, createMemo } from 'solid-js'
-import type { Accessor, JSX, ParentProps } from 'solid-js'
+import type { ParentProps } from 'solid-js'
+import type { JSX } from '@solidjs/web'
 import { Link } from '@tanstack/solid-router'
 import { formatDateTime, formatRelativeTime } from '~/lib/format'
 
@@ -111,8 +112,8 @@ export function KeyValueList(props: {
       <For each={props.items}>
         {(item) => (
           <div class="kv-list__item">
-            <dt>{item().label}</dt>
-            <dd>{item().value}</dd>
+            <dt>{item.label}</dt>
+            <dd>{item.value}</dd>
           </div>
         )}
       </For>
@@ -189,7 +190,7 @@ export function SelectField(props: {
       <span>{props.label}</span>
       <select value={props.value} onChange={(event) => props.onChange(event.currentTarget.value)}>
         <For each={props.options}>
-          {(option) => <option value={option().value}>{option().label}</option>}
+          {(option) => <option value={option.value}>{option.label}</option>}
         </For>
       </select>
     </label>
@@ -208,14 +209,14 @@ export function ToggleGroup(props: {
       <div class="toggle-group__list">
         <For each={props.options}>
           {(option) => {
-            const active = () => props.value.includes(option().value)
+            const active = () => props.value.includes(option.value)
             return (
               <button
                 type="button"
                 class={cn('chip', active() && 'chip--active')}
-                onClick={() => props.onToggle(option().value)}
+                onClick={() => props.onToggle(option.value)}
               >
-                {option().label}
+                {option.label}
               </button>
             )
           }}
@@ -265,7 +266,7 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
             <thead>
               <tr>
                 <For each={props.columns}>
-                  {(column) => <th class={column().class}>{column().header}</th>}
+                  {(column) => <th class={column.class}>{column.header}</th>}
                 </For>
               </tr>
             </thead>
@@ -274,7 +275,7 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
                 {(row) => (
                   <tr>
                     <For each={props.columns}>
-                      {(column) => <td class={column().class}>{column().cell(row())}</td>}
+                      {(column) => <td class={column.class}>{column.cell(row)}</td>}
                     </For>
                   </tr>
                 )}

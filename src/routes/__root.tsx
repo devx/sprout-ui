@@ -6,7 +6,7 @@ import {
 } from '@tanstack/solid-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query'
 import { HydrationScript } from '@solidjs/web'
-import type { JSX } from 'solid-js'
+import type { JSX } from '@solidjs/web'
 import appCss from '~/styles/app.css?url'
 
 const queryClient = new QueryClient({

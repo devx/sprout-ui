@@ -1,11 +1,17 @@
-export function formatDateTime(value?: string | null) {
-  if (!value) return 'Unavailable'
+function parseValidDate(value?: string | null): Date | null {
+  if (!value) return null
 
   const date = new Date(value)
-
-  if (Number.isNaN(date.getTime())) {
-    return 'Unavailable'
+  if (Number.isNaN(date.getTime()) || date.getUTCFullYear() <= 1) {
+    return null
   }
+
+  return date
+}
+
+export function formatDateTime(value?: string | null) {
+  const date = parseValidDate(value)
+  if (!date) return 'Unavailable'
 
   return new Intl.DateTimeFormat('en-US', {
     dateStyle: 'medium',
@@ -14,13 +20,8 @@ export function formatDateTime(value?: string | null) {
 }
 
 export function formatRelativeTime(value?: string | null) {
-  if (!value) return 'Unavailable'
-
-  const date = new Date(value)
-
-  if (Number.isNaN(date.getTime())) {
-    return 'Unavailable'
-  }
+  const date = parseValidDate(value)
+  if (!date) return 'Unavailable'
 
   const deltaMinutes = Math.round((date.getTime() - Date.now()) / 60000)
 

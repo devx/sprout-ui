@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/solid-router'
-import { createMutation, createQuery, useQueryClient } from '@tanstack/solid-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/solid-query'
 import { For, Match, Show, Switch, createMemo, createSignal } from 'solid-js'
 import { fetchMachineWorkspace, performDay2Action, performMachineWorkflowAction } from '~/api/sprout'
 import type { MachineActionName } from '~/api/sprout'
@@ -35,7 +35,7 @@ function MachineDetailRoute() {
   const [day2Action, setDay2Action] = createSignal<Day2ActionName>('reboot')
   const [remoteCommand, setRemoteCommand] = createSignal('')
 
-  const query = createQuery(() => ({
+  const query = useQuery(() => ({
     queryKey: queryKeys.machine(params().machineId),
     queryFn: () => fetchMachineWorkspace(params().machineId),
     enabled: session.status() === 'authenticated',
@@ -52,7 +52,7 @@ function MachineDetailRoute() {
     ])
   }
 
-  const machineMutation = createMutation(() => ({
+  const machineMutation = useMutation(() => ({
     mutationFn: async () => {
       const action = machineAction()
 
@@ -90,7 +90,7 @@ function MachineDetailRoute() {
     onSuccess: invalidateMachine,
   }))
 
-  const day2Mutation = createMutation(() => ({
+  const day2Mutation = useMutation(() => ({
     mutationFn: () =>
       performDay2Action({
         machineId: params().machineId,
@@ -174,7 +174,7 @@ function MachineDetailRoute() {
                 >
                   <div class="stack">
                     <For each={query.data!.blockers}>
-                      {(blocker) => <div class="list-row list-row--danger"><strong>{blocker()}</strong></div>}
+                      {(blocker) => <div class="list-row list-row--danger"><strong>{blocker}</strong></div>}
                     </For>
                   </div>
                 </Show>
@@ -183,11 +183,11 @@ function MachineDetailRoute() {
                     {(decision) => (
                       <div class="list-row">
                         <div>
-                          <strong>{decision().action}</strong>
-                          <div class="muted">{decision().reason}</div>
+                          <strong>{decision.action}</strong>
+                          <div class="muted">{decision.reason}</div>
                         </div>
-                        <StatusPill tone={decision().allowed ? 'good' : 'danger'}>
-                          {decision().allowed ? 'allowed' : 'denied'}
+                        <StatusPill tone={decision.allowed ? 'good' : 'danger'}>
+                          {decision.allowed ? 'allowed' : 'denied'}
                         </StatusPill>
                       </div>
                     )}
@@ -201,12 +201,12 @@ function MachineDetailRoute() {
                     {(workflow) => (
                       <div class="list-row">
                         <div>
-                          <strong>{workflow().type}</strong>
-                          <div class="muted">{workflow().resultSummary || workflow().requestedBy}</div>
+                          <strong>{workflow.type}</strong>
+                          <div class="muted">{workflow.resultSummary || workflow.requestedBy}</div>
                         </div>
                         <div class="list-row__meta">
-                          <StatusPill tone={toneForStatus(workflow().status)}>{workflow().status}</StatusPill>
-                          <Timestamp value={workflow().completedAt || workflow().startedAt} />
+                          <StatusPill tone={toneForStatus(workflow.status)}>{workflow.status}</StatusPill>
+                          <Timestamp value={workflow.completedAt || workflow.startedAt} />
                         </div>
                       </div>
                     )}
@@ -386,10 +386,10 @@ function MachineDetailRoute() {
                     {(approval) => (
                       <div class="list-row">
                         <div>
-                          <strong>{approval().action}</strong>
-                          <div class="muted">{approval().reason}</div>
+                          <strong>{approval.action}</strong>
+                          <div class="muted">{approval.reason}</div>
                         </div>
-                        <StatusPill tone={toneForStatus(approval().decision)}>{approval().decision}</StatusPill>
+                        <StatusPill tone={toneForStatus(approval.decision)}>{approval.decision}</StatusPill>
                       </div>
                     )}
                   </For>
@@ -397,10 +397,10 @@ function MachineDetailRoute() {
                     {(record) => (
                       <div class="list-row">
                         <div>
-                          <strong>{record().kind}</strong>
-                          <div class="muted">{record().uri}</div>
+                          <strong>{record.kind}</strong>
+                          <div class="muted">{record.uri}</div>
                         </div>
-                        <Timestamp value={record().createdAt} />
+                        <Timestamp value={record.createdAt} />
                       </div>
                     )}
                   </For>

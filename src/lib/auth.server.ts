@@ -1,6 +1,14 @@
+import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'node:crypto'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import * as oidc from 'openid-client'
-import { useSession } from '@tanstack/solid-start/server'
-import { createSessionConfig, sanitizeRedirectTarget, shouldRefreshSession } from './auth-session'
+import { deleteCookie, getCookie, setCookie } from '@tanstack/solid-start/server'
+import {
+  createSessionConfig,
+  sanitizeRedirectTarget,
+  shouldRefreshSession,
+  type SessionConfig,
+} from './auth-session'
 import { getMissingAuthEnvKeys, readServerAuthEnv } from './auth-env'
 import { toSessionSnapshot } from './auth-state'
 import type { AuthSessionData, AuthUser, SessionSnapshot } from './auth-types'
@@ -40,6 +48,152 @@ function requireAuthEnv(): ValidatedAuthEnv {
   return state.env
 }
 
+type SealedSessionPayload<T> = {
+  data: T
+  exp: number
+}
+
+function deriveSessionKey(secret: string) {
+  return Buffer.from(
+    hkdfSync('sha256', secret, 'sprout-session-v1', 'cookie-encryption', 32),
+  )
+}
+
+function sealSessionData<T>(data: T, config: SessionConfig): string {
+  const iv = randomBytes(12)
+  const cipher = createCipheriv('aes-256-gcm', deriveSessionKey(config.password), iv)
+  const payload: SealedSessionPayload<T> = {
+    data,
+    exp: Date.now() + config.maxAge * 1000,
+  }
+  const encrypted = Buffer.concat([
+    cipher.update(JSON.stringify(payload), 'utf8'),
+    cipher.final(),
+  ])
+  const tag = cipher.getAuthTag()
+  return [
+    'v1',
+    iv.toString('base64url'),
+    tag.toString('base64url'),
+    encrypted.toString('base64url'),
+  ].join('.')
+}
+
+function unsealSessionData<T extends Record<string, unknown>>(
+  raw: string | undefined,
+  config: SessionConfig,
+): T {
+  if (!raw) {
+    return {} as T
+  }
+
+  const parts = raw.split('.')
+  if (parts.length !== 4 || parts[0] !== 'v1') {
+    return {} as T
+  }
+
+  try {
+    const iv = Buffer.from(parts[1], 'base64url')
+    const tag = Buffer.from(parts[2], 'base64url')
+    const encrypted = Buffer.from(parts[3], 'base64url')
+    const decipher = createDecipheriv(
+      'aes-256-gcm',
+      deriveSessionKey(config.password),
+      iv,
+    )
+    decipher.setAuthTag(tag)
+    const decrypted = Buffer.concat([
+      decipher.update(encrypted),
+      decipher.final(),
+    ]).toString('utf8')
+    const parsed = JSON.parse(decrypted) as Partial<SealedSessionPayload<T>>
+    if (!parsed || typeof parsed.exp !== 'number' || parsed.exp <= Date.now()) {
+      return {} as T
+    }
+    return (parsed.data ?? {}) as T
+  } catch {
+    return {} as T
+  }
+}
+
+const SESSION_STORE_DIR = '/tmp/sprout-ui-sessions'
+const memorySessionStore = new Map<string, string>()
+
+function loadServerSession<T extends Record<string, unknown>>(
+  sid: string,
+  config: SessionConfig,
+): T {
+  const cached = memorySessionStore.get(sid)
+  if (cached) {
+    return unsealSessionData<T>(cached, config)
+  }
+  try {
+    const raw = readFileSync(join(SESSION_STORE_DIR, `${sid}.json`), 'utf8')
+    memorySessionStore.set(sid, raw)
+    return unsealSessionData<T>(raw, config)
+  } catch {
+    return {} as T
+  }
+}
+
+function saveServerSession<T>(sid: string, data: T, config: SessionConfig) {
+  const sealed = sealSessionData(data, config)
+  memorySessionStore.set(sid, sealed)
+  try {
+    mkdirSync(SESSION_STORE_DIR, { recursive: true })
+    writeFileSync(join(SESSION_STORE_DIR, `${sid}.json`), sealed, 'utf8')
+  } catch {
+    // Ignore filesystem errors in restricted environments; memory store remains active.
+  }
+}
+
+function deleteServerSession(sid: string) {
+  memorySessionStore.delete(sid)
+  try {
+    rmSync(join(SESSION_STORE_DIR, `${sid}.json`), { force: true })
+  } catch {
+    // Ignore cleanup errors.
+  }
+}
+
+async function useSession<T extends Record<string, unknown>>(
+  config: SessionConfig,
+) {
+  const cookiePayload = unsealSessionData<Record<string, unknown>>(
+    getCookie(config.name),
+    config,
+  )
+  let sid = typeof cookiePayload.sid === 'string' ? cookiePayload.sid : ''
+  let current: T = sid
+    ? loadServerSession<T>(sid, config)
+    : (cookiePayload as T)
+
+  return {
+    get data() {
+      return current
+    },
+    async update(updater: (prev: T) => T) {
+      current = updater(current)
+      if (!sid) {
+        sid = randomBytes(16).toString('hex')
+      }
+      saveServerSession(sid, current, config)
+      setCookie(config.name, sealSessionData({ sid }, config), {
+        ...config.cookie,
+        maxAge: config.maxAge,
+      })
+    },
+    async clear() {
+      current = {} as T
+      if (sid) {
+        deleteServerSession(sid)
+        sid = ''
+      }
+      deleteCookie(config.name, config.cookie)
+    },
+  }
+}
+
 async function getSessionManager() {
   const env = requireAuthEnv()
   return useSession<AuthSessionData>(createSessionConfig(env))
@@ -77,12 +231,22 @@ function toStoredSessionData(
   tokens: oidc.TokenEndpointResponse & oidc.TokenEndpointResponseHelpers,
   previous: AuthSessionData = {},
 ): AuthSessionData {
+  const claims = tokens.claims()
+  const claimExp =
+    typeof claims?.exp === 'number' && claims.exp > 0
+      ? new Date(claims.exp * 1000).toISOString()
+      : undefined
+
   return {
     accessToken: tokens.access_token,
     refreshToken: tokens.refresh_token || previous.refreshToken,
     idToken: tokens.id_token || previous.idToken,
-    expiresAt: toExpiresAt(tokens.expires_in) || previous.expiresAt,
-    user: toAuthUser(tokens.claims()) || previous.user,
+    expiresAt:
+      toExpiresAt(tokens.expires_in) ||
+      claimExp ||
+      previous.expiresAt ||
+      new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    user: toAuthUser(claims) || previous.user,
   }
 }
 
@@ -191,6 +355,12 @@ export async function createLoginResponse(request: Request) {
   return redirectResponse(authorizationUrl.href)
 }
 
+export function buildCallbackVerificationUrl(requestUrl: URL, redirectUri: string) {
+  const callbackUrl = new URL(redirectUri)
+  callbackUrl.search = requestUrl.search
+  return callbackUrl
+}
+
 export async function createCallbackResponse(request: Request) {
   const env = requireAuthEnv()
   const config = await getOidcConfiguration(env)
@@ -214,14 +384,25 @@ export async function createCallbackResponse(request: Request) {
   }
 
   try {
-    const tokens = await oidc.authorizationCodeGrant(config, requestUrl, {
+    const callbackUrl = buildCallbackVerificationUrl(requestUrl, env.redirectUri)
+    const tokens = await oidc.authorizationCodeGrant(config, callbackUrl, {
       pkceCodeVerifier: pending.codeVerifier,
       expectedState: pending.state,
       expectedNonce: pending.nonce,
     })
 
+    const stored = toStoredSessionData(tokens, session.data)
+    console.info('[auth] callback succeeded', {
+      hasAccessToken: Boolean(stored.accessToken),
+      hasIdToken: Boolean(stored.idToken),
+      hasRefreshToken: Boolean(stored.refreshToken),
+      expiresIn: tokens.expires_in ?? null,
+      expiresAt: stored.expiresAt ?? null,
+      subject: stored.user?.subject ?? null,
+    })
+
     await session.update(() => ({
-      ...toStoredSessionData(tokens, session.data),
+      ...stored,
       pendingLogin: undefined,
     }))
 
@@ -230,6 +411,7 @@ export async function createCallbackResponse(request: Request) {
     await session.clear()
     const message =
       error instanceof Error ? error.message : 'oidc_callback_exchange_failed'
+    console.error('[auth] callback failed:', message)
     return redirectResponse(`${OIDC_ERROR_REDIRECT}${encodeURIComponent(message)}`)
   }
 }

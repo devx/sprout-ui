@@ -1,4 +1,14 @@
-import type { SessionConfig } from '@tanstack/solid-start/server'
+export type SessionConfig = {
+  password: string
+  maxAge: number
+  name: string
+  cookie: {
+    httpOnly: boolean
+    path: string
+    sameSite: 'lax' | 'strict' | 'none'
+    secure: boolean
+  }
+}
 
 type SessionTokenState = {
   accessToken?: string

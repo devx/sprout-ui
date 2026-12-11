@@ -23,7 +23,7 @@ export default defineConfig(({ mode }) => {
       !isTest && devtools(),
       !isTest && nitro({ rollupConfig: { external: [/^@sentry\//] } }),
       !isTest && tanstackStart(),
-      viteSolid({ ssr: !isTest, hot: !isTest }),
+      viteSolid({ ssr: !isTest, refresh: !isTest }),
     ].filter(Boolean),
     test: {
       environment: 'jsdom',

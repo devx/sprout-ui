@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/solid-router'
-import { createQuery } from '@tanstack/solid-query'
+import { useQuery } from '@tanstack/solid-query'
 import { Match, Switch } from 'solid-js'
 import { fetchMachinesData } from '~/api/sprout'
 import { DataTable, FilterInput, FreshnessPill, PageHeader, PageSurface, Panel, StatusPill, TableLink, Timestamp, ToggleGroup } from '~/components/ui'
@@ -25,7 +25,7 @@ function MachinesRoute() {
   const search = Route.useSearch()
   const navigate = useNavigate({ from: '/machines/' })
 
-  const query = createQuery(() => ({
+  const query = useQuery(() => ({
     queryKey: queryKeys.machines(search()),
     queryFn: () => fetchMachinesData(search()),
     enabled: session.status() === 'authenticated',

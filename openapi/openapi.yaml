@@ -15,6 +15,7 @@ servers:
 tags:
   - name: Health
   - name: Sites
+  - name: Networks
   - name: Artifacts
   - name: Images
   - name: Profiles
@@ -127,6 +128,128 @@ paths:
                 $ref: '#/components/schemas/SiteHealth'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/networks:
+    get:
+      tags: [Networks]
+      summary: List networks
+      operationId: listNetworks
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: siteId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Networks retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Network'
+                required: [items]
+    post:
+      tags: [Networks]
+      summary: Create a network
+      operationId: createNetwork
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateNetworkRequest'
+      responses:
+        '201':
+          description: Network created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Network'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/networks/{networkId}:
+    get:
+      tags: [Networks]
+      summary: Get a network
+      operationId: getNetwork
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/NetworkId'
+      responses:
+        '200':
+          description: Network retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Network'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/ip-allocations:
+    get:
+      tags: [Networks]
+      summary: List IP allocations
+      operationId: listIPAllocations
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: networkId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: machineId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: IP allocations retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/IPAllocation'
+                required: [items]
+  /v1/machine-allocations:
+    post:
+      tags: [Machines]
+      summary: Allocate ready machines that satisfy a request
+      operationId: allocateMachines
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MachineAllocationRequest'
+      responses:
+        '200':
+          description: Matching machines returned
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MachineAllocationMatch'
+                required: [items]
   /v1/machines:
     get:
       tags: [Machines]
@@ -233,6 +356,80 @@ paths:
                 $ref: '#/components/schemas/Artifact'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/image-presets:
+    get:
+      tags: [Images]
+      summary: List curated OS image presets
+      operationId: listImagePresets
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: osFamily
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/OSFamily'
+      responses:
+        '200':
+          description: Image presets retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ImagePreset'
+                required: [items]
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/talos/versions:
+    get:
+      tags: [Images]
+      summary: List available Talos versions from Talos Image Factory
+      operationId: listTalosVersions
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Talos versions retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: string
+                required: [items]
+  /v1/talos/extensions:
+    get:
+      tags: [Images]
+      summary: List official Talos system extensions for a version
+      operationId: listTalosExtensions
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: version
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Talos extensions retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TalosExtension'
+                required: [items]
   /v1/images:
     get:
       tags: [Images]
@@ -1135,6 +1332,12 @@ components:
       required: true
       schema:
         type: string
+    NetworkId:
+      name: networkId
+      in: path
+      required: true
+      schema:
+        type: string
     WorkflowId:
       name: workflowId
       in: path
@@ -1208,10 +1411,27 @@ components:
       properties:
         status:
           type: string
-          const: ok
+          enum: [ok, degraded]
         version:
           type: string
+        providers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProviderHealth'
       required: [status, version]
+    ProviderHealth:
+      type: object
+      properties:
+        name:
+          type: string
+        mode:
+          type: string
+        status:
+          type: string
+          enum: [healthy, not_configured, unhealthy]
+        message:
+          type: string
+      required: [name, mode, status]
     Site:
       type: object
       properties:
@@ -1268,6 +1488,50 @@ components:
           additionalProperties:
             type: string
       required: [name, slug]
+    OSFamily:
+      type: string
+      enum: [talos, fedora, ubuntu, nixos]
+    UpstreamSpec:
+      type: object
+      properties:
+        osFamily:
+          $ref: '#/components/schemas/OSFamily'
+        version:
+          type: string
+        architecture:
+          type: string
+        baseUrl:
+          type: string
+        talosSchematic:
+          type: string
+        talosExtensions:
+          type: array
+          items:
+            type: string
+        talosExtraKernelArgs:
+          type: array
+          items:
+            type: string
+        nixosSource:
+          type: string
+          enum: [community, hydra]
+        includeStage2:
+          type: boolean
+      required: [osFamily, version]
+    TalosExtension:
+      type: object
+      properties:
+        name:
+          type: string
+        ref:
+          type: string
+        digest:
+          type: string
+        author:
+          type: string
+        description:
+          type: string
+      required: [name, ref]
     Artifact:
       type: object
       properties:
@@ -1286,6 +1550,8 @@ components:
           type: string
         prefix:
           type: string
+        upstream:
+          $ref: '#/components/schemas/UpstreamSpec'
       required: [id, ref, name, backend, baseUrl]
     CreateArtifactRequest:
       type: object
@@ -1303,6 +1569,8 @@ components:
           type: string
         prefix:
           type: string
+        upstream:
+          $ref: '#/components/schemas/UpstreamSpec'
       required: [ref, name, backend, baseUrl]
     Image:
       type: object
@@ -1315,11 +1583,17 @@ components:
           type: string
         architecture:
           type: string
+        osFamily:
+          $ref: '#/components/schemas/OSFamily'
         artifactRef:
           type: string
         kernelPath:
           type: string
         initrdPath:
+          type: string
+        stage2Path:
+          type: string
+        kernelArgs:
           type: string
       required: [id, ref, name, architecture, artifactRef, kernelPath, initrdPath]
     CreateImageRequest:
@@ -1331,13 +1605,45 @@ components:
           type: string
         architecture:
           type: string
+        osFamily:
+          $ref: '#/components/schemas/OSFamily'
         artifactRef:
           type: string
         kernelPath:
           type: string
         initrdPath:
           type: string
+        stage2Path:
+          type: string
+        kernelArgs:
+          type: string
       required: [ref, name, architecture, artifactRef, kernelPath, initrdPath]
+    ImagePreset:
+      type: object
+      properties:
+        id:
+          type: string
+        osFamily:
+          $ref: '#/components/schemas/OSFamily'
+        version:
+          type: string
+        architecture:
+          type: string
+        name:
+          type: string
+        defaultPrefix:
+          type: string
+        kernelPath:
+          type: string
+        initrdPath:
+          type: string
+        stage2Path:
+          type: string
+        recommendedCmdline:
+          type: string
+        upstream:
+          $ref: '#/components/schemas/UpstreamSpec'
+      required: [id, osFamily, version, architecture, name, defaultPrefix, kernelPath, initrdPath, recommendedCmdline, upstream]
     Profile:
       type: object
       properties:
@@ -1429,6 +1735,10 @@ components:
           type: object
           additionalProperties:
             type: string
+        interfaces:
+          type: array
+          items:
+            $ref: '#/components/schemas/Interface'
         bmc:
           $ref: '#/components/schemas/BMCEndpoint'
       required: [siteId, architecture]
@@ -1443,6 +1753,10 @@ components:
           type: object
           additionalProperties:
             type: string
+        interfaces:
+          type: array
+          items:
+            $ref: '#/components/schemas/Interface'
         bmc:
           $ref: '#/components/schemas/BMCEndpoint'
     ActionRequest:
@@ -1459,11 +1773,132 @@ components:
           type: string
         profileRef:
           type: string
+        networkId:
+          type: string
         requestedBy:
           type: string
         reason:
           type: string
       required: [imageRef, profileRef]
+    Network:
+      type: object
+      properties:
+        id:
+          type: string
+        siteId:
+          type: string
+        name:
+          type: string
+        cidr:
+          type: string
+        gateway:
+          type: string
+        dns:
+          type: array
+          items:
+            type: string
+        rangeStart:
+          type: string
+        rangeEnd:
+          type: string
+        vlanId:
+          type: integer
+          nullable: true
+        purpose:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, siteId, name, cidr, gateway, dns, rangeStart, rangeEnd, purpose, createdAt, updatedAt]
+    CreateNetworkRequest:
+      type: object
+      properties:
+        siteId:
+          type: string
+        name:
+          type: string
+        cidr:
+          type: string
+        gateway:
+          type: string
+        dns:
+          type: array
+          items:
+            type: string
+        rangeStart:
+          type: string
+        rangeEnd:
+          type: string
+        vlanId:
+          type: integer
+          nullable: true
+        purpose:
+          type: string
+      required: [siteId, name, cidr, gateway, rangeStart, rangeEnd]
+    IPAllocation:
+      type: object
+      properties:
+        id:
+          type: string
+        networkId:
+          type: string
+        machineId:
+          type: string
+        ipAddress:
+          type: string
+        macAddress:
+          type: string
+        hostname:
+          type: string
+        allocatedAt:
+          type: string
+          format: date-time
+        releasedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required: [id, networkId, machineId, ipAddress, macAddress, allocatedAt]
+    MachineAllocationRequest:
+      type: object
+      properties:
+        siteId:
+          type: string
+        count:
+          type: integer
+          minimum: 1
+        labels:
+          type: object
+          additionalProperties:
+            type: string
+        architecture:
+          type: string
+        minMemoryMiB:
+          type: integer
+          minimum: 0
+        minDiskBytes:
+          type: integer
+          format: int64
+          minimum: 0
+        networkId:
+          type: string
+      required: [siteId]
+    MachineAllocationMatch:
+      type: object
+      properties:
+        machineId:
+          type: string
+        hostname:
+          type: string
+        siteId:
+          type: string
+        labels:
+          type: object
+          additionalProperties:
+            type: string
+      required: [machineId, siteId]
     ImageMachineRequest:
       type: object
       properties:

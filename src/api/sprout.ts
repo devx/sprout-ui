@@ -22,9 +22,18 @@ export type EvidenceRecord = components['schemas']['EvidenceRecord']
 export type PolicyDecision = components['schemas']['PolicyDecision']
 export type AuditEvent = components['schemas']['AuditEvent']
 export type Day2Action = components['schemas']['Day2Action']
+export type OSFamily = components['schemas']['OSFamily']
+export type UpstreamSpec = components['schemas']['UpstreamSpec']
 export type Artifact = components['schemas']['Artifact']
+export type CreateArtifactRequest = components['schemas']['CreateArtifactRequest']
 export type Image = components['schemas']['Image']
+export type CreateImageRequest = components['schemas']['CreateImageRequest']
+export type ImagePreset = components['schemas']['ImagePreset']
+export type TalosExtension = components['schemas']['TalosExtension']
 export type Profile = components['schemas']['Profile']
+export type CreateProfileRequest = components['schemas']['CreateProfileRequest']
+export type SyncJob = components['schemas']['SyncJob']
+export type CreateSyncJobRequest = components['schemas']['CreateSyncJobRequest']
 export type CreateSiteRequest = components['schemas']['CreateSiteRequest']
 export type ActionRequest = components['schemas']['ActionRequest']
 export type ProvisionMachineRequest = components['schemas']['ProvisionMachineRequest']
@@ -85,6 +94,11 @@ export type SiteWorkspaceData = {
   recentAudit: AuditEvent[]
   services: SiteServicesView[]
   blockers: string[]
+  artifacts: Artifact[]
+  images: Image[]
+  profiles: Profile[]
+  syncJobs: SyncJob[]
+  imagePresets: ImagePreset[]
 }
 
 export type MachineRow = {
@@ -156,8 +170,14 @@ export class ApiError extends Error {
 }
 
 function createSproutClient() {
+  const origin =
+    typeof window !== 'undefined' &&
+    window.location?.origin &&
+    window.location.origin !== 'null'
+      ? window.location.origin
+      : 'http://localhost'
   return createClient<paths>({
-    baseUrl: '/api/sprout',
+    baseUrl: `${origin}/api/sprout`,
   })
 }
 
@@ -415,6 +435,24 @@ async function listImages(client: SproutClient) {
   return result.items as Image[]
 }
 
+async function listImagePresets(client: SproutClient) {
+  const result = await requireData(
+    client.GET('/v1/image-presets'),
+    'Failed to load image presets',
+  )
+  return result.items as ImagePreset[]
+}
+
+async function listSyncJobs(client: SproutClient, siteId?: string) {
+  const result = await requireData(
+    client.GET('/v1/sync-jobs', {
+      params: siteId ? { query: { siteId } } : undefined,
+    }),
+    'Failed to load artifact sync jobs',
+  )
+  return result.items as SyncJob[]
+}
+
 async function listProfiles(client: SproutClient) {
   const result = await requireData(
     client.GET('/v1/profiles'),
@@ -532,7 +570,7 @@ export async function fetchSiteWorkspace(
   _search: SiteDetailSearch,
 ) {
   const client = createSproutClient()
-  const [site, health, agents, machines, workflows, auditEvents, artifacts, images] =
+  const [site, health, agents, machines, workflows, auditEvents, artifacts, images, profiles, syncJobs, imagePresets] =
     await Promise.all([
       requireData(
         client.GET('/v1/sites/{siteId}', { params: { path: { siteId } } }),
@@ -548,6 +586,9 @@ export async function fetchSiteWorkspace(
       listAuditEvents(client),
       listArtifacts(client),
       listImages(client),
+      listProfiles(client),
+      listSyncJobs(client, siteId).catch(() => [] as SyncJob[]),
+      listImagePresets(client).catch(() => [] as ImagePreset[]),
     ])
 
   const siteAgents = agents.filter((agent) => agent.siteId === siteId)
@@ -604,6 +645,11 @@ export async function fetchSiteWorkspace(
     recentAudit: siteAudit,
     services,
     blockers,
+    artifacts,
+    images,
+    profiles,
+    syncJobs,
+    imagePresets,
   } satisfies SiteWorkspaceData
 }
 
@@ -970,4 +1016,120 @@ export async function createApproval(payload: ApprovalRequest) {
     client.POST('/v1/approvals', { body: payload }),
     'Failed to create approval',
   )) as Approval
+}
+
+export async function createSyncJob(payload: CreateSyncJobRequest) {
+  const client = createSproutClient()
+  return (await requireData(
+    client.POST('/v1/sync-jobs', { body: payload }),
+    'Failed to trigger artifact sync job',
+  )) as SyncJob
+}
+
+export async function createArtifact(payload: CreateArtifactRequest) {
+  const client = createSproutClient()
+  return (await requireData(
+    client.POST('/v1/artifacts', { body: payload }),
+    'Failed to create artifact source',
+  )) as Artifact
+}
+
+export async function createImage(payload: CreateImageRequest) {
+  const client = createSproutClient()
+  return (await requireData(
+    client.POST('/v1/images', { body: payload }),
+    'Failed to create provisioning image',
+  )) as Image
+}
+
+export async function createProfile(payload: CreateProfileRequest) {
+  const client = createSproutClient()
+  return (await requireData(
+    client.POST('/v1/profiles', { body: payload }),
+    'Failed to create provisioning profile',
+  )) as Profile
+}
+
+export async function fetchTalosVersions() {
+  const client = createSproutClient()
+  const result = await requireData(
+    client.GET('/v1/talos/versions'),
+    'Failed to load Talos versions',
+  )
+  return result.items as string[]
+}
+
+export async function fetchTalosExtensions(version: string) {
+  const client = createSproutClient()
+  const result = await requireData(
+    client.GET('/v1/talos/extensions', {
+      params: version ? { query: { version } } : undefined,
+    }),
+    'Failed to load Talos official extensions',
+  )
+  return result.items as TalosExtension[]
+}
+
+export async function importPresetForSite(input: {
+  siteId: string
+  preset: ImagePreset
+  artifactBaseUrl: string
+  versionOverride?: string
+  includeStage2?: boolean
+  talosSchematic?: string
+  talosExtensions?: string[]
+  talosExtraKernelArgs?: string[]
+  nixosSource?: 'community' | 'hydra'
+  upstreamBaseUrl?: string
+}) {
+  const effectiveVersion = input.versionOverride?.trim() || input.preset.version
+  const baseId = `${input.preset.osFamily}-${effectiveVersion}-${input.preset.architecture}`
+  const artifactRef = `${baseId}-cache`
+  const prefix = `${input.preset.osFamily}/${effectiveVersion}/${input.preset.architecture}`
+
+  const upstream: UpstreamSpec = {
+    ...input.preset.upstream,
+    version: effectiveVersion,
+    includeStage2: Boolean(input.includeStage2),
+    ...(input.talosSchematic?.trim() ? { talosSchematic: input.talosSchematic.trim() } : {}),
+    ...(input.talosExtensions && input.talosExtensions.length > 0
+      ? { talosExtensions: input.talosExtensions }
+      : {}),
+    ...(input.talosExtraKernelArgs && input.talosExtraKernelArgs.length > 0
+      ? { talosExtraKernelArgs: input.talosExtraKernelArgs }
+      : {}),
+    ...(input.nixosSource ? { nixosSource: input.nixosSource } : {}),
+    ...(input.upstreamBaseUrl?.trim() ? { baseUrl: input.upstreamBaseUrl.trim() } : {}),
+  }
+
+  const artifact = await createArtifact({
+    ref: artifactRef,
+    name: `${input.preset.osFamily} ${effectiveVersion} (${input.preset.architecture}) Cache`,
+    backend: 'filesystem',
+    baseUrl: input.artifactBaseUrl.trim(),
+    prefix,
+    upstream,
+  })
+
+  const image = await createImage({
+    ref: baseId,
+    name: `${input.preset.osFamily} ${effectiveVersion} (${input.preset.architecture})`,
+    architecture: input.preset.architecture,
+    osFamily: input.preset.osFamily,
+    artifactRef,
+    kernelPath: input.preset.kernelPath,
+    initrdPath: input.preset.initrdPath,
+    kernelArgs: input.preset.recommendedCmdline,
+    ...(input.includeStage2 && input.preset.stage2Path
+      ? { stage2Path: input.preset.stage2Path }
+      : {}),
+  })
+
+  const syncJob = await createSyncJob({
+    siteId: input.siteId,
+    artifactRef,
+    mode: 'preseed',
+  })
+
+  return { artifact, image, syncJob }
 }
